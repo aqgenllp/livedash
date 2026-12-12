@@ -31,6 +31,7 @@ wss.on("connection", (ws) => {
       if (data.type === "ping") {
         ws.send(JSON.stringify({ type: "pong", text:'success', timestamp: Date.now()}));
       }
+
     } catch {
       console.error("❌ Invalid JSON");
     }

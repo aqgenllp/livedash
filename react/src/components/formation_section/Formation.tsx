@@ -16,7 +16,6 @@ const spin = keyframes`
 
 const Formation = () => {
   const WSS_URL = window.location.hostname === "localhost" ? import.meta.env.VITE_WSS_LOCAL : import.meta.env.VITE_WSS_PROD;
-  const LOCAL_SERVICE_WS = import.meta.env.VITE_LOCAL_WS;
 
   const { executeApi } = useApi();
   const [Alert, setAlert] = useState<msg_alert>({ open: false, text: '', type: '' });
@@ -197,16 +196,25 @@ const Formation = () => {
 
         // });
 
-        setFormationData((prev) => {
-          const index = prev.findIndex((item) => item.formation_id === incoming.formation_id && item.machine_id === incoming.machine_id && item.batchNo === incoming.batchNo);
-          if (index !== -1) {
-            const updated = [...prev];
-            updated[index] = incoming;
-            return updated;
-          }
-          return [...prev, incoming];
-        });
+      setFormationData((prev) => {
+  const index = prev.findIndex(
+    (item) =>
+      item.machine_id === incoming.machine_id &&
+      item.batchNo === incoming.batchNo &&
+      item.cDate === incoming.old_cDate
+  );
+
+  if (index !== -1) {
+    const updated = [...prev];
+    updated[index] = incoming;
+    return updated;
+  }
+
+  return [...prev, incoming];
+});
       }
+
+
 
       if (data.type === "pong") {
         console.log("🏓 Pong received");
@@ -310,57 +318,6 @@ const Formation = () => {
       }
     });
   };
-
-  // Local Service WebSocket for Alarms and Status
-  useEffect(() => {
-    const localSocket = new WebSocket(LOCAL_SERVICE_WS);
-    localSocket.onopen = () => {
-      console.log("✅ Local Service WS Connected");
-    };
-
-    localSocket.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      console.log("📩 Local WS Message:", data);
-      if (data.type === "service_status") {
-        setPulseStatus("ACTIVE");
-        pushAlarm(`[${data.service}] ${data.text}`, data.alertType);
-      }
-
-      if (data.type === "health_manager") {
-        console.log(data, "HEALTH MANAGER");
-      }
-
-      if (data.type === "health_snapshot") {
-        let healthSnapshot = data.snapshot.services;
-        if (healthSnapshot) {
-          updateHealthData(healthSnapshot);
-        }
-
-
-        console.log("📦 Health snapshot:", data.snapshot.services);
-        const clientMysql = data.snapshot.services.clientMysql;
-        console.log(clientMysql.status, clientMysql.text, clientMysql.type);
-
-      }
-
-      if (data.type === "service_status") {
-        console.log("⚡ Alert:", data.service, data.text, data.alertType);
-      }
-    };
-
-    localSocket.onerror = (err) => {
-      console.error("Local WS Error", err);
-    };
-
-    localSocket.onclose = () => {
-      console.log("Local WS Closed");
-    };
-
-    return () => {
-      localSocket.close();
-    };
-
-  }, []);
 
   //Get Data Bsed on Filters
   const getFormationDataWithFilters = async () => {
